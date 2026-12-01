@@ -4,10 +4,7 @@ import br.com.alura.screenmatch.infra.jpa.orm.EpisodioORMEntity;
 import br.com.alura.screenmatch.infra.jpa.orm.SerieORMEntity;
 import br.com.alura.screenmatch.infra.jpa.repository.EpisodioORMRepository;
 import br.com.alura.screenmatch.infra.jpa.repository.SerieORMRepository;
-import br.com.alura.screenmatch.model.DadosSerie;
-import br.com.alura.screenmatch.model.DadosTemporada;
-import br.com.alura.screenmatch.model.Episodio;
-import br.com.alura.screenmatch.model.Serie;
+import br.com.alura.screenmatch.model.*;
 import br.com.alura.screenmatch.service.ConsumoAPI;
 import br.com.alura.screenmatch.service.ConverteDados;
 import org.jspecify.annotations.Nullable;
@@ -50,11 +47,16 @@ public class Principal {
             IO.println("1 - Buscar Série");
             IO.println("2 - Listar Séries");
             IO.println("3 - Selecionar Série");
-            IO.println("4 - Buscar Episódios");
-            IO.println("5 - Exibir episódios");
-            IO.println("6 - Exibir episódios com melhor avaliação");
-            IO.println("7 - Exibir episódios a partir de uma data");
-            IO.println("8 - Exibir estatísticas da série");
+            IO.println("4 - Buscar Série por Título");
+            IO.println("5 - Buscar Série por ator");
+            IO.println("6 - Top 5 Séries com melhor avaliação");
+            IO.println("7 - Buscar Séries por Categoria");
+            IO.println("8 - Buscar Séris por número de temporadas e avaliação mínima");
+            IO.println("9 - Buscar Episódios");
+            IO.println("10 - Exibir episódios");
+            IO.println("11 - Exibir episódios com melhor avaliação");
+            IO.println("12 - Exibir episódios a partir de uma data");
+            IO.println("13 - Exibir estatísticas da série");
             IO.println("0 - Sair");
             try {
                 itemMenu = leitura.nextInt();
@@ -69,16 +71,102 @@ public class Principal {
                 case 1 -> buscarDadosSeriesNaWeb(series);
                 case 2 -> listarSeries(series);
                 case 3 -> selecionarSerie(series);
-                case 4 -> buscarEpisodios(episodios);
-                case 5 -> exibirEpisodios(episodios);
-                case 6 -> exibirTop5EpisodiosPorAvaliacao(episodios);
-                case 7 -> exibirEpisodiosAPartirDaDataInformada(episodios);
-                case 8 -> exibirEstatisticas(episodios);
+                case 4 -> buscarSeriePorTitulo();
+                case 5 -> buscarSeriePorAtor();
+                case 6 -> buscarTop5SeriesPorAvaliacao();
+                case 7 -> buscarSeriesPorCategoria();
+                case 8 -> buscarSeriesPorNumeroDeTemporadasEAvaiacaoMinima();
+                case 9 -> buscarEpisodios(episodios);
+                case 10 -> exibirEpisodios(episodios);
+                case 11 -> exibirTop5EpisodiosPorAvaliacao(episodios);
+                case 12 -> exibirEpisodiosAPartirDaDataInformada(episodios);
+                case 13 -> exibirEstatisticas(episodios);
                 case 0 -> IO.println("Saindo...");
                 default -> logger.warning("Opção inválida. Tente novamente.");
             }
         } while (itemMenu != 0);
 
+    }
+
+    private void buscarSeriesPorNumeroDeTemporadasEAvaiacaoMinima() {
+        IO.println("Digite o número máximo de temporadas que deseja buscar:");
+        int numeroDeTemporadas = leitura.nextInt();
+        IO.println("Digite a avaliação mínima que deseja filtrar:");
+        double avaliacaoMinima = leitura.nextDouble();
+        leitura.nextLine(); // Limpa o buffer do scanner
+        List<Serie> series = serieORMRepository.findByTotalDeTemporadasLessThanEqualAndAvaliacaoGreaterThanEqual(numeroDeTemporadas, avaliacaoMinima)
+                .stream()
+                .map(SerieORMEntity::toSerie)
+                .toList();
+        if (series.isEmpty()) {
+            logger.warning("Nenhuma série encontrada com os critérios informados.");
+        } else {
+            IO.println("Séries encontradas:");
+            series.forEach(serie -> IO.println(serie.toString()));
+        }
+    }
+
+    private void buscarSeriesPorCategoria() {
+        IO.println("Digite a categoria que deseja buscar:");
+        String categoriaInput = leitura.nextLine();
+        try {
+            Categoria categoria = Categoria.fromCategoriaExibicao(categoriaInput);
+            List<Serie> seriesPorCategoria = serieORMRepository.findByGenerosContaining(categoria)
+                    .stream()
+                    .map(SerieORMEntity::toSerie)
+                    .toList();
+            if (seriesPorCategoria.isEmpty()) {
+                logger.warning("Nenhuma série encontrada para a categoria informada.");
+            } else {
+                IO.println("Séries encontradas:");
+                seriesPorCategoria.forEach(serie -> IO.println(serie.toString()));
+            }
+        } catch (IllegalArgumentException e) {
+            logger.warning("Categoria inválida. Por favor, tente novamente.");
+        }
+    }
+
+    private void buscarTop5SeriesPorAvaliacao() {
+        List<Serie> top5Series = serieORMRepository.findTop5ByOrderByAvaliacaoDesc()
+                .stream()
+                .map(SerieORMEntity::toSerie)
+                .toList();
+        if (top5Series.isEmpty()) {
+            logger.warning("Nenhuma série encontrada.");
+        } else {
+            IO.println("Top 5 Séries com melhor avaliação:");
+            top5Series.forEach(serie -> IO.println(serie.getTitulo() + " - Avaliação: " + serie.getAvaliacao()));
+        }
+    }
+
+    private void buscarSeriePorAtor() {
+        IO.println("Digite o nome do ator que deseja buscar:");
+        String ator = leitura.nextLine();
+        IO.println("Qual a nota mínima que deseja filtrar? (Digite 0 para não filtrar por nota)");
+        double notaMinima = leitura.nextDouble();
+        leitura.nextLine(); // Limpa o buffer do scanner
+        List<Serie> seriesPorAtor = serieORMRepository.findByAtoresContainingIgnoreCaseAndAvaliacaoGreaterThanEqual(ator, notaMinima).stream()
+                .map(SerieORMEntity::toSerie)
+                .toList();
+        if (seriesPorAtor.isEmpty()) {
+            logger.warning("Nenhuma série encontrada com o ator informado.");
+        } else {
+            IO.println("Séries encontradas:");
+            seriesPorAtor.forEach(serie -> IO.println(serie.toString()));
+        }
+    }
+
+    private void buscarSeriePorTitulo() {
+        IO.println("Digite o título da série que deseja buscar:");
+        String titulo = leitura.nextLine();
+        Serie serieEncontrada = serieORMRepository.findByTituloContainingIgnoreCase(titulo).map(SerieORMEntity::toSerie).orElse(null);
+        if (serieEncontrada == null) {
+            logger.warning("Nenhuma série encontrada com o título informado.");
+        } else {
+            IO.println("Série encontrada:");
+            IO.println(serieEncontrada.toString());
+            serie = serieEncontrada; // Atualiza a série selecionada
+        }
     }
 
     private void selecionarSerie(List<Serie> series) {
