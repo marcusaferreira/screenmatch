@@ -4,6 +4,7 @@ import br.com.alura.screenmatch.infra.jpa.orm.EpisodioORMEntity;
 import br.com.alura.screenmatch.infra.jpa.orm.SerieORMEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 

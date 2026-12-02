@@ -1,10 +1,12 @@
 package br.com.alura.screenmatch.infra.jpa.repository;
 
+import br.com.alura.screenmatch.infra.jpa.orm.EpisodioORMEntity;
 import br.com.alura.screenmatch.infra.jpa.orm.SerieORMEntity;
 import br.com.alura.screenmatch.model.Categoria;
-import br.com.alura.screenmatch.model.Serie;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,5 +21,9 @@ public interface SerieORMRepository extends JpaRepository<SerieORMEntity, Intege
 
     List<SerieORMEntity> findByGenerosContaining(Categoria categoria);
 
-    List<SerieORMEntity> findByTotalDeTemporadasLessThanEqualAndAvaliacaoGreaterThanEqual(Integer temporada, Double avaliacao);
+    @Query("SELECT s FROM SerieORMEntity s WHERE s.totalDeTemporadas <= :temporadas AND s.avaliacao >= :avaliacao order by s.avaliacao desc")
+    List<SerieORMEntity> searchByTemporadasAndAvaliacao(Integer temporadas, Double avaliacao);
+
+    @Query("select e FROM SerieORMEntity s JOIN s.episodios e WHERE e.titulo ILIKE CONCAT('%', :trechoTitulo, '%')")
+    List<EpisodioORMEntity> searchByTituloEpisodioContainingIgnoreCase(String trechoTitulo);
 }
