@@ -9,6 +9,7 @@ import br.com.alura.screenmatch.service.ConsumoAPI;
 import br.com.alura.screenmatch.service.ConverteDados;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -53,10 +54,9 @@ public class Principal {
             IO.println("7 - Buscar Séries por Categoria");
             IO.println("8 - Buscar Séris por número de temporadas e avaliação mínima");
             IO.println("9 - Buscar Episódios por trecho do título");
-            IO.println("10 - Exibir episódios");
-            IO.println("11 - Exibir episódios com melhor avaliação");
-            IO.println("12 - Exibir episódios a partir de uma data");
-            IO.println("13 - Exibir estatísticas da série");
+            IO.println("10 - Buscar Top 5 episódios com melhor avaliação");
+            IO.println("11 - Buscar episódios da série por data de lançamento");
+            IO.println("12 - Exibir estatísticas da série");
             IO.println("0 - Sair");
             try {
                 itemMenu = leitura.nextInt();
@@ -77,15 +77,73 @@ public class Principal {
                 case 7 -> buscarSeriesPorCategoria();
                 case 8 -> buscarSeriesPorNumeroDeTemporadasEAvaiacaoMinima();
                 case 9 -> buscarEpisodiosPorTrechoDoTitulo();
-                case 10 -> exibirEpisodios(episodios);
-                case 11 -> exibirTop5EpisodiosPorAvaliacao(episodios);
-                case 12 -> exibirEpisodiosAPartirDaDataInformada(episodios);
-                case 13 -> exibirEstatisticas(episodios);
+                case 10 -> buscarTop5EpisodiosPorAvaliacao();
+                case 11 -> buscarEpisodiosPorDataDeLancamento();
+                case 12 -> exibirEstatisticas();
                 case 0 -> IO.println("Saindo...");
                 default -> logger.warning("Opção inválida. Tente novamente.");
             }
         } while (itemMenu != 0);
 
+    }
+
+    private void buscarEpisodiosPorDataDeLancamento() {
+        if (naoTemSerieSelecionada()) {
+            buscarSeriePorTitulo();
+            buscarEpisodiosPorDataDeLancamento(); // Chama o método novamente após selecionar a série
+        }else {
+            IO.println("Digite uma data (no formato YYYY-MM-DD) para exibir os episódios lançados a partir dela:");
+            String dataInput = leitura.nextLine();
+            if (dataInput.isBlank()) {
+                logger.warning("Data inválida. Por favor, tente novamente.");
+                return;
+            }
+            if (dataInput.length() != 10 || !dataInput.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                logger.warning("Data inválida. Por favor, tente novamente.");
+                return;
+            }
+
+            List<Episodio> episodios = episodioORMRepository.findAllBySerieTituloAndDataLancamentoAfter(serie.getTitulo(), LocalDate.parse(dataInput))
+                    .stream()
+                    .map(EpisodioORMEntity::toEpisodio)
+                    .toList();
+            if (episodios.isEmpty()) {
+                logger.warning("Nenhum episódio encontrado para a série selecionada.");
+                logger.info("Deseja buscar dados na web? (S/N)");
+                String resposta = leitura.nextLine();
+                if (resposta.equalsIgnoreCase("S")) {
+                    buscarEpisodios(new ArrayList<>());
+                    buscarEpisodiosPorDataDeLancamento(); // Chama o método novamente após buscar os episódios
+                }
+            } else {
+                IO.println("Episódios lançados a partir de " + dataInput + " da série " + serie.getTitulo() + ":");
+                episodios.forEach(episodio -> IO.println(episodio.toString()));
+            }
+        }
+    }
+
+    private void buscarTop5EpisodiosPorAvaliacao() {
+        if (naoTemSerieSelecionada()) {
+            buscarSeriePorTitulo();
+            buscarTop5EpisodiosPorAvaliacao(); // Chama o método novamente após selecionar a série
+        }else {
+            List <Episodio> episodios = episodioORMRepository.top5EpisodiosPorSerieEAvaliacao(serie.getTitulo())
+                    .stream()
+                    .map(EpisodioORMEntity::toEpisodio)
+                    .toList();
+            if (episodios.isEmpty()) {
+                logger.warning("Nenhum episódio encontrado para a série selecionada.");
+                logger.info("Deseja buscar dados na web? (S/N)");
+                String resposta = leitura.nextLine();
+                if (resposta.equalsIgnoreCase("S")) {
+                    buscarEpisodios(new ArrayList<>());
+                    buscarTop5EpisodiosPorAvaliacao(); // Chama o método novamente após buscar os episódios
+                }
+            } else {
+                IO.println("Top 5 episódios com melhor avaliação da série " + serie.getTitulo() + ":");
+                episodios.forEach(episodio -> IO.println(episodio.toString()));
+            }
+        }
     }
 
     private void buscarEpisodiosPorTrechoDoTitulo() {
@@ -238,7 +296,24 @@ public class Principal {
         series.add(serieEncontrada);
     }
 
-    private void exibirEstatisticas(List<Episodio> episodios) {
+    private void exibirEstatisticas() {
+        if (naoTemSerieSelecionada()) {
+            logger.warning("Nenhuma série selecionada. Por favor, selecione uma série primeiro.");
+            return;
+        }
+        List<Episodio> episodios = episodioORMRepository.findAllBySerie(serieORMRepository.findByTitulo(serie.getTitulo()))
+                .stream()
+                .map(EpisodioORMEntity::toEpisodio)
+                .toList();
+        if (episodios.isEmpty()) {
+            logger.warning("Nenhum episódio encontrado para a série selecionada.");
+            logger.info("Deseja buscar dados na web? (S/N)");
+            String resposta = leitura.nextLine();
+            if (resposta.equalsIgnoreCase("S")) {
+                buscarEpisodios(new ArrayList<>());
+                exibirEstatisticas(); // Chama o método novamente após buscar os episódios
+            }
+        }
         DoubleSummaryStatistics est = episodios.stream()
                 .filter(e -> e.getAvaliacao() > 0.0)
                 .collect(Collectors.summarizingDouble(Episodio::getAvaliacao));
@@ -248,28 +323,6 @@ public class Principal {
         IO.println("Maior avaliação: " + est.getMax());
         IO.println("Menor avaliação: " + est.getMin());
         IO.println("Total de episódios: " + est.getCount());
-    }
-
-    private void exibirEpisodiosAPartirDaDataInformada(List<Episodio> episodios) {
-        if (validarSerieSelecionadaEEpisodiosPreenchidos(episodios)) return;
-
-        IO.println("");
-        IO.println("Digite uma data (no formato YYYY-MM-DD) para exibir os episódios lançados a partir dela:");
-        String dataInput = leitura.nextLine();
-        episodios.stream()
-                .filter(episodio -> episodio.getDataLancamento() != null && episodio.getDataLancamento().isAfter(java.time.LocalDate.parse(dataInput)))
-                .sorted(Comparator.comparing(Episodio::getDataLancamento))
-                .forEach(IO::println);
-    }
-
-    private void exibirTop5EpisodiosPorAvaliacao(List<Episodio> episodios) {
-        if (validarSerieSelecionadaEEpisodiosPreenchidos(episodios)) return;
-
-        IO.println("");
-        IO.println("Top 5 episódios com melhor avaliação:");
-        episodios.stream()
-                .sorted(Comparator.comparing(Episodio::getAvaliacao).reversed())
-                .limit(5).forEach(episodio -> IO.println(episodio.toString()));
     }
 
     private void buscarEpisodios(List<Episodio> episodios) {
