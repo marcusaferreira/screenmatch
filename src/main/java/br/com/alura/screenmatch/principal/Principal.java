@@ -90,7 +90,9 @@ public class Principal {
     private void buscarEpisodiosPorDataDeLancamento() {
         if (naoTemSerieSelecionada()) {
             buscarSeriePorTitulo();
-            buscarEpisodiosPorDataDeLancamento(); // Chama o método novamente após selecionar a série
+            if (serie != null) {
+                buscarEpisodiosPorDataDeLancamento();
+            }
         }else {
             IO.println("Digite uma data (no formato YYYY-MM-DD) para exibir os episódios lançados a partir dela:");
             String dataInput = leitura.nextLine();
