@@ -171,9 +171,17 @@ public class Principal {
 
     private void buscarSeriesPorNumeroDeTemporadasEAvaiacaoMinima() {
         IO.println("Digite o número máximo de temporadas que deseja buscar:");
-        int numeroDeTemporadas = leitura.nextInt();
-        IO.println("Digite a avaliação mínima que deseja filtrar:");
-        double avaliacaoMinima = leitura.nextDouble();
+        int numeroDeTemporadas;
+        double avaliacaoMinima;
+        try {
+            numeroDeTemporadas = leitura.nextInt();
+            IO.println("Digite a avaliação mínima que deseja filtrar:");
+            avaliacaoMinima = leitura.nextDouble();
+        } catch (InputMismatchException e) {
+            logger.warning("Entrada inválida. Por favor, digite valores numéricos.");
+            leitura.nextLine();
+            return;
+        }
         leitura.nextLine(); // Limpa o buffer do scanner
         List<Serie> series = serieORMRepository.searchByTemporadasAndAvaliacao(numeroDeTemporadas, avaliacaoMinima)
                 .stream()
