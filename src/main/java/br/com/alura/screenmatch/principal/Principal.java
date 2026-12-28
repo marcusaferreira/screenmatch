@@ -313,6 +313,7 @@ public class Principal {
                 buscarEpisodios(new ArrayList<>());
                 exibirEstatisticas(); // Chama o método novamente após buscar os episódios
             }
+            return;
         }
         DoubleSummaryStatistics est = episodios.stream()
                 .filter(e -> e.getAvaliacao() > 0.0)
