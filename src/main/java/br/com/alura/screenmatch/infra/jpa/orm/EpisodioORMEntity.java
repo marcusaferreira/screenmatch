@@ -1,8 +1,12 @@
 package br.com.alura.screenmatch.infra.jpa.orm;
 
+import br.com.alura.screenmatch.model.DadosEpisodio;
+import br.com.alura.screenmatch.model.Episodio;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 @Entity
 @Table(name = "episodios")
@@ -30,6 +34,15 @@ public class EpisodioORMEntity {
         this.numero = numero;
         this.avaliacao = avaliacao;
         this.dataLancamento = dataLancamento;
+    }
+
+    public EpisodioORMEntity(SerieORMEntity serieORM, Integer numero, DadosEpisodio dadosEpisodio) {
+        this.serie = serieORM;
+        this.temporada = numero;
+        this.titulo = dadosEpisodio.titulo();
+        this.numero = dadosEpisodio.numero();
+        this.avaliacao = dadosEpisodio.avaliacao().equals("N/A") ? 0.0 : Double.parseDouble(dadosEpisodio.avaliacao());
+        this.dataLancamento = dadosEpisodio.dataLancamento().equals("N/A") ? null : LocalDate.parse(dadosEpisodio.dataLancamento());
     }
 
     public Integer getId() {
@@ -86,5 +99,9 @@ public class EpisodioORMEntity {
 
     public void setDataLancamento(LocalDate dataLancamento) {
         this.dataLancamento = dataLancamento;
+    }
+
+    public Episodio toEpisodio() {
+        return new Episodio(temporada, titulo, numero, avaliacao, dataLancamento);
     }
 }

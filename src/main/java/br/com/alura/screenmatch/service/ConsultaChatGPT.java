@@ -20,20 +20,26 @@ public class ConsultaChatGPT {
                         .maxOutputTokens(1000)
                         .build();
 
-        Response response = client.responses().create(params);
-        response.output().stream()
-                .flatMap(item -> item.message().stream())
-                .flatMap(message -> message.content().stream())
-                .flatMap(content -> content.outputText().stream())
-                .forEach(outputText -> IO.println(outputText.text()));
+        try {
+            Response response = client.responses().create(params);
+            response.output().stream()
+                    .flatMap(item -> item.message().stream())
+                    .flatMap(message -> message.content().stream())
+                    .flatMap(content -> content.outputText().stream())
+                    .forEach(outputText -> IO.println(outputText.text()));
 
-        return response.output().stream()
-                .flatMap(item -> item.message().stream())
-                .flatMap(message -> message.content().stream())
-                .flatMap(content -> content.outputText().stream())
-                .findFirst()
-                .map(ResponseOutputText::text)
-                .orElse("Tradução não encontrada.");
+            return response.output().stream()
+                    .flatMap(item -> item.message().stream())
+                    .flatMap(message -> message.content().stream())
+                    .flatMap(content -> content.outputText().stream())
+                    .findFirst()
+                    .map(ResponseOutputText::text)
+                    .orElse("Tradução não encontrada.");
+        } catch (Exception e) {
+            IO.println("Erro ao consultar o ChatGPT: " + e.getMessage());
+            IO.println("Será retornado o texto original sem tradução.");
+            return texto;
+        }
 
     }
 }

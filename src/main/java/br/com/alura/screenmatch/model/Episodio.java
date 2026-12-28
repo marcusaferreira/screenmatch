@@ -18,6 +18,14 @@ public class Episodio {
         this.dataLancamento = dadosEpisodio.dataLancamento().equals("N/A") ? null : LocalDate.parse(dadosEpisodio.dataLancamento());
     }
 
+    public Episodio(Integer temporada, String titulo, Integer numero, Double avaliacao, LocalDate dataLancamento) {
+        this.temporada = temporada;
+        this.titulo = titulo;
+        this.numero = numero;
+        this.avaliacao = avaliacao;
+        this.dataLancamento = dataLancamento;
+    }
+
     public Integer getTemporada() {
         return temporada;
     }

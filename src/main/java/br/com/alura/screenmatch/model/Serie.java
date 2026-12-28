@@ -38,7 +38,8 @@ public class Serie {
         this.sinopse = ConsultaChatGPT.obterTraducao(dadosSerie.plot());
         this.anoDeLancamento = dadosSerie.year();
         this.autor = dadosSerie.writer();
-        this.avaliacao = OptionalDouble.of(Double.parseDouble(dadosSerie.imdbRating())).orElse(0.0);
+        this.avaliacao = dadosSerie.imdbRating() != null && !dadosSerie.imdbRating().equalsIgnoreCase("N/A")?
+                OptionalDouble.of(Double.parseDouble(dadosSerie.imdbRating())).orElse(0.0) : 0.0;
         this.generos = Arrays.stream(dadosSerie.genero().split(",\\s*")).map(Categoria::fromString).toList();
         this.atores = dadosSerie.atores();
         this.poster = dadosSerie.poster();
