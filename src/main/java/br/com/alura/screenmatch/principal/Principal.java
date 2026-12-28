@@ -110,6 +110,10 @@ public class Principal {
                     .map(EpisodioORMEntity::toEpisodio)
                     .toList();
             if (episodios.isEmpty()) {
+                if (!episodioORMRepository.findAllBySerie(serieORMRepository.findByTitulo(serie.getTitulo())).isEmpty()) {
+                    logger.warning("Nenhum episódio encontrado para a data informada.");
+                    return;
+                }
                 logger.warning("Nenhum episódio encontrado para a série selecionada.");
                 logger.info("Deseja buscar dados na web? (S/N)");
                 String resposta = leitura.nextLine();
