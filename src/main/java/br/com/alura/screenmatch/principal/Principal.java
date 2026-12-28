@@ -20,7 +20,7 @@ public class Principal {
     private final ConsumoAPI consumoAPI = new ConsumoAPI();
     private final ConverteDados conversor = new ConverteDados();
 
-    private static final String OMDB_API_URL = "http://www.omdbapi.com/";
+    private static final String OMDB_API_URL = "https://www.omdbapi.com/";
     private static final Logger logger = Logger.getLogger(Principal.class.getName());
     private final @Nullable String omdbApiKey;
 
